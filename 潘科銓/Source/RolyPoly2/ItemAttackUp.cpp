@@ -24,13 +24,14 @@ void AItemAttackUp::BeginPlay()
 	Super::BeginPlay();
 
 	UE_LOG(LogTemp, Warning, TEXT("ItemAttackUp BeginPlay: %s"), *GetName());
-
-	// Blueprintで設定が上書きされていても接触するように再設定
+	
+	//設定が上書きできるように再設定
 	if (m_pBoxComp)
 	{
 		m_pBoxComp->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		m_pBoxComp->SetCollisionResponseToAllChannels(ECR_Overlap);
-		m_pBoxComp->SetGenerateOverlapEvents(true);
+		//最初はOFF
+		m_pBoxComp->SetGenerateOverlapEvents(false);
 
 		// 二重登録を避けてから登録(Super側で登録済みでも安全)
 		m_pBoxComp->OnComponentBeginOverlap.RemoveDynamic(this, &AItemAttackUp::OnOverlapBegin);
@@ -47,12 +48,20 @@ void AItemAttackUp::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-
-	SetActorScale3D(m_baseScale3D);
-
 	if (m_state == ITEM_STATE_NONE)
 	{
 		RotateItem(m_itemRotationSpeed);
+	}
+
+	m_SpawnTimer += DeltaTime;
+
+	//スポーンしてからの時間がOnにする時間を越えていたら、衝突判定をOnにする
+	if (m_SpawnTimer >= m_CanOverlapTime)
+	{
+		if (m_pBoxComp)
+		{
+			m_pBoxComp->SetGenerateOverlapEvents(true);
+		}
 	}
 
 	// プレイヤーのスケールに合わせる

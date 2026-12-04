@@ -8,11 +8,13 @@
 //                      派生クラスから基本クラスに置き換えました。
 //                      ・また、跳ねる動きによって衝突のしづらさがあったので、
 //                      移動した後のクールダウンを実装しました。
+//                   ：
 //----------------------------------------------------------
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EnemyMng.h"
 #include "GameFramework/Character.h"
 #include "EnemyCharacterBase.generated.h"
 
@@ -28,6 +30,9 @@ public:
 protected:
     //ゲームスタート時、もしくは生成時に呼ばれる
     virtual void BeginPlay() override;
+
+    //ゲーム終了時、もしくは消滅時に呼ばれる
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
     //毎フレームの更新処理
@@ -46,7 +51,7 @@ protected:
     };
 
     //現在の状態
-    ENEMY_STATE m_enemyState;
+    ENEMY_STATE m_enemyState = ENEMY_STATE_NONE;
 
     // 敵の基本ステータス
     
@@ -66,6 +71,18 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
     float MoveCoolTimer = 0.0f;
 
+    //ダメージを受けたかどうか
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+    bool bIsDamaged = false;
+    
+    //ダメージクールタイム
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+    float DamageCoolTime = 0.5f;
+
+    //ダメージを受けた後のタイマー
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+    float DamageTimer = 0.0f;
+
     //敵の消滅するまでの時間
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
     float DestroyTime = 2.0f;
@@ -74,10 +91,12 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
     float DestroyTimer = 0.0f;
 
-    //大きさ(強さ)の参照　※仮
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dango")
-    float m_UseTargetScale = 1.0f;
+    //敵のサイズ（主に強さを表すものとして使用）
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+    float m_UseTargetScale = 0.0f;
 
+    //敵マネージャのポインタ
+    UEnemyMng* m_pEnemyMng = nullptr;
 
 
 protected:
@@ -93,4 +112,22 @@ protected:
 
     // 敵の消滅状態の更新処理
     virtual void UpdateDestroyState(float DeltaTime);
+
+    // 死亡時に指定した敵を生成
+    void SpawnEnemyOnDeath();
+
+protected:
+
+    // 生成する敵の種類
+    UPROPERTY(EditAnywhere, Category = "Enemy Spawn")
+    TSubclassOf<AEnemyCharacterBase> EnemyToSpawn;
+
+
+    // 生成位置の補正
+    UPROPERTY(EditAnywhere, Category = "Enemy Spawn")
+    FVector SpawnOffset = FVector(0.0f, 0.0f, 0.0f);
+
+    // 二重生成防止
+    bool bHasSpawnedEnemy = false;
+
 };

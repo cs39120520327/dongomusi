@@ -72,6 +72,14 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float m_collidedStateTime;//接触演出設定時間
 
+	//生成して何秒たったかをカウントするタイマー
+	UPROPERTY(EditAnywhere, Category = "SizeUp")
+	float m_SpawnTimer;
+
+	//生成して何秒たったらコライダーをオンにするかを設定
+	UPROPERTY(EditAnywhere, Category = "SizeUp")
+	float m_CanOverlapTime;
+
 	//派生クラスで使えるようにprotectedに設定する変数
 protected:
 	float m_collidedTimeCnt;//接触演出カウント

@@ -34,13 +34,17 @@ ADangoPawn::ADangoPawn()
 	, m_TargetScale(FVector::ZeroVector)
 	, m_RotateTorque(50.f)
 	, m_VelocityMax(8000.0f)
-	, m_Acceleration(2000.0f)
+	, m_Acceleration(1200.0f)
+	, m_BaseAcceleration(m_Acceleration)
 	, m_DangoAttack(1.f)
+	, m_DangoScaleEXP(0.f)
+	, m_DangoNextScaleEXP(2.f)
+	, m_DangoBeforeScaleEXP(0.0f)
 	, m_DangoScaleStep(1.f)
-	, m_DangoScaleStepMax(5.f)
+	, m_DangoScaleStepMax(20.f)
 	, m_ArmSpeed(1.0f)
 	, m_ScaleSpeed(0.7f)
-	, m_ScaleMax(5.0f)
+	, m_ScaleMax(20.0f)
 	, m_ScaleMin(1.0f)
 	, m_PawnMass(150.0f)
 	, m_bCanContorol(true)
@@ -361,7 +365,7 @@ void ADangoPawn::AddPlayerScale(float scale)
 {
 	if (scale != 0.0f)
 	{
-		//入力を段階に反映
+		//入力をスケール段階に反映
 		m_DangoScaleStep += scale;
 		//スケールの範囲を指定
 		m_DangoScaleStep = FMath::Clamp(m_DangoScaleStep, 1, m_DangoScaleStepMax);
@@ -404,6 +408,17 @@ void ADangoPawn::AddPlayerScale(float scale)
 		{
 			m_pStatusWidget->UpdateSize(m_DangoScaleStep);
 		}
+
+	}
+}
+
+//プレイヤーのサイズ経験値を増やす
+void ADangoPawn::AddScaleEXP(float scale)
+{
+	if (scale != 0.0f)
+	{
+		//経験値を反映（経験値がマイナスにならないようにする）
+		m_DangoScaleEXP = FMath::Max(0.0f, m_DangoScaleEXP + scale);
 
 	}
 }
@@ -542,11 +557,93 @@ void ADangoPawn::UpdateRotation(float _deltaTime)
 	m_pSphereMesh->AddLocalRotation(NewRot);
 }
 
+//スケール経験値でのスケール段階計算処理
+void ADangoPawn::UpdateScaleEXP()
+{
+	//今回の経験値によるスケール段階の増減を記録
+	float scaleDelta = 0.0f;
+
+	//経験値が目標値に達していた時、スケール段階を変える。
+	if (m_DangoScaleEXP >= m_DangoNextScaleEXP)
+	{
+		//スケールを足しこむ
+		scaleDelta = 1.f;
+	}
+	//経験値が減って、前回の目標経験値を下回った時、サイズを小さくする
+	else if (m_DangoScaleEXP < m_DangoBeforeScaleEXP)
+	{
+		//スケールを引く
+		scaleDelta = -1.f;
+
+	}
+
+	//スケールの増減が起きている場合、スケールを反映
+	if (scaleDelta != 0.f)
+	{
+		//スケールを変更
+		m_DangoScaleStep += scaleDelta;
+
+		//スケールの範囲を指定
+		m_DangoScaleStep = FMath::Clamp(m_DangoScaleStep, 1.f, m_DangoScaleStepMax);
+
+		//今現在のActorの大きさを得る
+		FVector CurrentScale = GetActorScale3D();
+
+		//スケールから実際の大きさの倍率を計算し、目的地に設定
+		m_TargetScale = FVector(m_ScaleMin + (m_DangoScaleStep - 1.0) * m_ScaleSpeed);
+
+		m_UseTargetScale = m_DangoScaleStep;
+
+		//このフレームでの大きさを計算
+		/*
+		FVector(X,Y,Z)を、Floatのような一つの値で初期化すると、
+		X,Y,Zそれぞれにその値が入ってくれる。
+		*/
+
+		//大きさを制限する
+		m_TargetScale.X = FMath::Clamp(m_TargetScale.X, m_ScaleMin, m_ScaleMax);
+		m_TargetScale.Y = FMath::Clamp(m_TargetScale.Y, m_ScaleMin, m_ScaleMax);
+		m_TargetScale.Z = FMath::Clamp(m_TargetScale.Z, m_ScaleMin, m_ScaleMax);
+
+		//質量は固定する
+		if (m_pSphereCollision)
+		{
+			//質量を設定
+			m_pSphereCollision->SetMassOverrideInKg(NAME_None, m_PawnMass, true);
+		}
+
+		//スプリングアームの長さを大きさに応じて、スプリングアームの長さを指定
+		if (m_pSpringArm)
+		{
+			m_TargetArmLength = m_BaseArmLength + m_BaseArmLength * (m_DangoScaleStep - 1) * 0.5f;
+		}
+
+		//次のサイズの目標経験値を設定(必要経験値が２ずつ増えていく計算)
+		m_DangoNextScaleEXP = m_DangoScaleStep * (m_DangoScaleStep + 1);
+		//このサイズの目標経験値を記録(0以下にならないようにする)
+		m_DangoBeforeScaleEXP = FMath::Max(m_DangoScaleStep * (m_DangoScaleStep - 1));
+
+	}
+
+	//Sizeの表示を更新する
+	if (m_pStatusWidget)
+	{
+		m_pStatusWidget->UpdateSize(m_DangoScaleStep);
+		m_pStatusWidget->UpdateEXP((int32)m_DangoScaleEXP, (int32)m_DangoBeforeScaleEXP, (int32)m_DangoNextScaleEXP);
+	}
+
+}
+
+
+
 //スケールの拡大縮小処理
 void ADangoPawn::UpdateScale(float _deltaTime)
 {
 	//現在の大きさを得る
 	FVector CurrentScale = GetActorScale();
+
+	//経験値でのスケール段階の増減を確かめる
+	UpdateScaleEXP();
 
 	//スケールの目的地が設定されていて、今のスケールと異なっているなら処理
 	if (m_TargetScale != FVector::ZeroVector && CurrentScale.X != m_TargetScale.X)
@@ -557,10 +654,22 @@ void ADangoPawn::UpdateScale(float _deltaTime)
 		//スケールを徐々に変更していく
 		FVector NewScale = FMath::VInterpTo(CurrentScale, m_TargetScale, _deltaTime, ScaleSpeed);
 
-		//もしスケールが目的地に到達したら、目的地をZeroVectorにセット
-		if (CurrentScale.X == m_TargetScale.X)
+		//もしスケールが目的地に到達したら(差がすごく小さかったら)、目的地をZeroVectorにセット
+		if (abs(m_TargetScale.X - CurrentScale.X) <= 0.1f )
 		{
 			m_TargetScale = FVector::ZeroVector;
+
+			//そのタイミングで加速度も変更
+			m_Acceleration = m_BaseAcceleration * (1.0 + (0.2f * (m_DangoScaleStep-1.0f)));
+
+			//入力の表示
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				100.0f,
+				FColor::Green,
+				FString::Printf(TEXT("m_Acceleration: %f"), m_Acceleration)
+			);
+
 		}
 
 		//スケールを反映
@@ -735,8 +844,8 @@ void ADangoPawn::Scale(const FInputActionValue& Value)
 	//);
 
 	//スケールに反映する
-	AddPlayerScale(ScalePower);
-
+	//AddPlayerScale(ScalePower);
+	AddScaleEXP(ScalePower);
 }
 
 //移動操作のコールバック関数

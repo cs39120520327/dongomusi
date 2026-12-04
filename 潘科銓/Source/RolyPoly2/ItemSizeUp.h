@@ -47,6 +47,6 @@ protected:
 
 	// プレイヤーのスケールに対する倍率(1.0 = 同じ大きさ)
 	UPROPERTY(EditAnywhere, Category = "SizeUp")
-	FVector m_baseScale3D;
+	FVector m_baseScale3D = FVector::ZeroVector;
 
 };

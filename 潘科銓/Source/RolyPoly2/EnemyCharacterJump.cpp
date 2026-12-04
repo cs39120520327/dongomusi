@@ -8,6 +8,7 @@
 //                      カプセルコンポーネントが行えるように変更
 //                      ジャンプの間隔の時間を調整してます。
 //                   ：2026/11/27 スポーン直後に移動モードがNoneになる問題を修正
+//                   ：2026/12/02 1つ目のメッシュ・ダメージクールタイム・撃破通知を追加
 //----------------------------------------------------------
 
 
@@ -27,6 +28,13 @@ AEnemyCharacterJump::AEnemyCharacterJump()
 
     //通常状態にする
     m_enemyState = ENEMY_STATE_NONE;
+
+    // メッシュを生成（1つ目から追加）
+    m_pMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("m_pMesh"));
+    if (m_pMesh != nullptr)
+    {
+        m_pMesh->SetupAttachment(RootComponent);
+    }
 
     // 攻撃判定を作成
     AttackCollision =
@@ -197,14 +205,24 @@ void AEnemyCharacterJump::BeginPlay()
 
 
 // 毎フレーム
-
-// 毎フレーム
 void AEnemyCharacterJump::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
     // プレイヤーが取得できていない場合は処理しない
     if (!m_pPlayerChara) { return; }
+
+    // ダメージを受けている場合、クールタイムを更新（1つ目から追加）
+    if (bIsDamaged)
+    {
+        DamageTimer += DeltaTime;
+
+        if (DamageTimer >= DamageCoolTime)
+        {
+            bIsDamaged = false;
+            DamageTimer = 0.0f;
+        }
+    }
 
     // 動かない敵の場合
     if (m_bStillEnemy)
@@ -508,9 +526,16 @@ void AEnemyCharacterJump::OnHit(
     // プレイヤーが取得できていなければ終了
     if (!m_pPlayerChara) { return; }
 
+    // ダメージクールタイム中なら処理しない（1つ目から追加）
+    if (bIsDamaged) { return; }
+
     // プレイヤーの攻撃力を確認
     if (m_pPlayerChara->GetPlayerAttack() >= 5)
     {
+        // ダメージを受けた状態にする（1つ目から追加）
+        bIsDamaged = true;
+        DamageTimer = 0.0f;
+
         UCapsuleComponent* CapsuleComp = GetCapsuleComponent();
 
         //物理演算をこの時だけONにする
@@ -545,6 +570,12 @@ void AEnemyCharacterJump::OnHit(
 
         //消滅状態に移行
         m_enemyState = ENEMY_STATE_DESTROY;
+
+        // 敵を倒したことをマネージャーに通知（1つ目から追加）
+        if (m_pEnemyMng)
+        {
+            m_pEnemyMng->OnEnemyKilled();
+        }
     }
 }
 

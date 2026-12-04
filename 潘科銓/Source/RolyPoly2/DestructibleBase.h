@@ -78,11 +78,5 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable)
 	void SpawnAttackUp();
 
-	// 出現させる敵のクラス(BP_EnemyCharacterJump のアセットを指定)
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Destruction")
-	TSubclassOf<AActor> SpawnEnemyClass;
 
-	// 敵をスポーン(BPの「壊れた時」から呼ぶ)
-	UFUNCTION(BlueprintCallable, Category = "Destruction")
-	void SpawnEnemy();
 };

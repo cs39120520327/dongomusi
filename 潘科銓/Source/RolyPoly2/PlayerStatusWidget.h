@@ -21,6 +21,10 @@ public:
     UPROPERTY(meta = (BindWidget))
     UTextBlock* TXT_Size;
 
+    //Size経験値バー表示
+    UPROPERTY(meta = (BindWidget))
+    UProgressBar* PB_SizeEXP;
+
     //POWER表示
     UPROPERTY(meta = (BindWidget))
     UTextBlock* TXT_Power;
@@ -36,6 +40,10 @@ public:
     //Sizeの表示を更新する
     UFUNCTION(BlueprintCallable, Category = "UI")
     void UpdateSize(int32 Size);
+
+    //Sizeの経験値（下のバー）の表示を更新する
+    UFUNCTION(BlueprintCallable, Category = "UI")
+    void UpdateEXP(int32 EXP, int32 BeforeEXP, int32 NextEXP);
 
     //Powerの表示を更新する
     UFUNCTION(BlueprintCallable, Category = "UI")

@@ -58,6 +58,9 @@ public:
 	//プレイヤーのスケールを上げる
 	void AddPlayerScale(float scale);
 
+	//プレイヤーのサイズ経験値を増やす
+	void AddScaleEXP(float scale);
+
 private:
 	//カメラの更新処理
 	void UpdateCamera(float _deltaTime);
@@ -67,8 +70,11 @@ private:
 	void UpdateMove(float _deltaTime);
 	//回転処理
 	void UpdateRotation(float _deltaTime);
+	//スケール経験値でのスケール段階計算処理
+	void UpdateScaleEXP();
 	//スケールの拡大縮小処理
 	void UpdateScale(float _deltaTime);
+	
 
 	//ドリフト処理
 	void UpdateDrift(float _deltaTime);
@@ -145,9 +151,25 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Move")
 	float m_Acceleration;
 
+	//加速度
+	UPROPERTY(EditAnywhere, Category = "Move")
+	float m_BaseAcceleration;
+
 	//攻撃力
 	UPROPERTY(EditAnywhere, Category = "Status")
 	float m_DangoAttack;
+
+	//サイズアップの経験値
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float m_DangoScaleEXP;
+
+	//次のサイズへの目標の経験値
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float m_DangoNextScaleEXP;
+
+	//前のサイズに戻る経験値
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float m_DangoBeforeScaleEXP;
 
 	//大きさの段階
 	UPROPERTY(EditAnywhere, Category = "Status")

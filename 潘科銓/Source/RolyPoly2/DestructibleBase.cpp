@@ -5,10 +5,9 @@
 //制　作　者：25CU0108 小野寺玲
 //作　成　日：2026/11/20
 // 更新概要 ：11/20-破壊したときの衝撃の強さをそれぞれ設定できるように設定
-//11/27 潘科銓
-// 石から出現させる敵
+//
 //----------------------------------------------------------
-#include "Engine/World.h"
+
 #include "DestructibleBase.h"
 #include "GeometryCollection/GeometryCollectionComponent.h"
 
@@ -59,28 +58,3 @@ void ADestructibleBase::Tick(float DeltaTime)
 
 }
 
-//敵をスポーンする
-void ADestructibleBase::SpawnEnemy()
-{
-	if (!SpawnEnemyClass)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("SpawnEnemyClass is not set"));
-		return;
-	}
-
-	UWorld* pWorld = GetWorld();
-	if (!pWorld) { return; }
-
-	// m_ItemLocation は Z=10 で地面に埋まるため、少し高く出す
-	const FVector spawnLoc = m_ItemLocation + FVector(0.f, 0.f, 100.f);
-
-	FActorSpawnParameters params;
-	params.SpawnCollisionHandlingOverride =
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
-	AActor* pSpawned = pWorld->SpawnActor<AActor>(
-		SpawnEnemyClass, spawnLoc, FRotator::ZeroRotator, params);
-
-	UE_LOG(LogTemp, Warning, TEXT("SpawnEnemy: %s"),
-		pSpawned ? TEXT("success") : TEXT("failed"));
-}

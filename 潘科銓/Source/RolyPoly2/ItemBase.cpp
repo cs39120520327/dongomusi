@@ -19,7 +19,9 @@ AItemBase::AItemBase() :
 	m_itemRiseSpeed(3.0f),
 	m_collidedStateTime(1.0f),
 	m_collidedTimeCnt(0.0f),
-	m_state(ITEM_STATE_NONE)
+	m_state(ITEM_STATE_NONE),
+	m_SpawnTimer(0.0f),
+	m_CanOverlapTime(0.5f)
 {
 	//毎フレーム、このクラスのtick()を呼ぶかを決めるフラグ。必要に応じて、パフォーマンス向上のために切ることもできる
 	PrimaryActorTick.bCanEverTick = true;

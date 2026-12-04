@@ -1,9 +1,9 @@
 //----------------------------------------------------------
-// ファイル名        ：EnemyCharacterJump.cpp
+// ファイル名        ：EnemyCharacterJump.h
 // 概要              ：敵キャラの一種（飛び跳ねながらプレイヤーに向かってくる）
 // 作成者            ：25CU0315 﨑邊陽太
 // 更新内容          ：2026/11/13 作成　
-//                   ：202611/23 小野寺　プレイヤーとの接触による被ダメージ判定を
+//                   ：2026/11/23 小野寺　プレイヤーとの接触による被ダメージ判定を
 //                      カプセルコンポーネントが行えるように変更          
 //                   ：
 //----------------------------------------------------------
@@ -90,6 +90,10 @@ private:
     UPROPERTY()
     ADangoPawn* m_pPlayerChara;
 
+    //メッシュ
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Mesh, meta = (AllowPrivateAccess = "true"))
+    UStaticMeshComponent* m_pMesh;
+
     // 攻撃判定
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
         Category = "Collision",
@@ -103,11 +107,11 @@ private:
 
     // 探索間隔
     UPROPERTY(EditAnywhere, Category = "Search")
-    float m_searchInterval = 1.5f;
+    float m_searchInterval = 2.0f;
 
     // ジャンプの前方向速度
     UPROPERTY(EditAnywhere, Category = "Jump")
-    float JumpHorizontalSpeed = 300.0f;
+    float JumpHorizontalSpeed = 400.0f;
 
     // ジャンプの上方向速度
     UPROPERTY(EditAnywhere, Category = "Jump")
@@ -115,15 +119,15 @@ private:
 
     // 攻撃ジャンプの前方向速度
     UPROPERTY(EditAnywhere, Category = "Jump")
-    float JumpHorizontalAttackSpeed = 100.0f;
+    float JumpHorizontalAttackSpeed = 300.0f;
 
     // 攻撃ジャンプの上方向速度
     UPROPERTY(EditAnywhere, Category = "Jump")
-    float JumpVerticalAttackSpeed = 1000.0f;
+    float JumpVerticalAttackSpeed = 800.0f;
 
     // ジャンプ間隔
     UPROPERTY(EditAnywhere, Category = "Jump")
-    float JumpInterval = 1.2f;
+    float JumpInterval = 2.0f;
 
     // 回転速度
     UPROPERTY(EditAnywhere, Category = "Chase")
@@ -176,5 +180,4 @@ private:
     // 移動しない敵かどうか
     UPROPERTY(EditAnywhere, Category = "Enemy")
     bool m_bStillEnemy = false;
-
 };
