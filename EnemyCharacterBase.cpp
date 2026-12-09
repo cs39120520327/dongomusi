@@ -235,17 +235,102 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 //探索処理
 void AEnemyCharacterBase::SearchPlayer(float DeltaTime, FVector Direction)
 {
-	//子クラスで探索処理を実装
+	// プレイヤーが見つからなければ終了
+	if (!m_pPlayerChara) { return; }
+
+	// 追尾停止中なら終了
+	if (m_bChaseStop) { return; }
+
+	// 探索時間を加算
+	m_searchIntervalCnt += DeltaTime;
+
+	// 探索間隔に達していなければ終了
+	if (m_searchIntervalCnt < m_searchInterval) { return; }
+
+	// カウントリセット
+	m_searchIntervalCnt = 0.0f;
+
+	// それぞれの座標取得
+	FVector EnemyPos = GetActorLocation();
+	FVector PlayerPos = m_pPlayerChara->GetActorLocation();
+
+	// 距離を計算
+	float Distance = FVector::Dist(EnemyPos, PlayerPos);
+
+	// 探索範囲外
+	if (Distance > m_searchDistance) {
+		// プレイヤー未発見
+		m_bSearchResult = false;
+		//追尾状態なら
+		if (m_enemyState == ENEMY_STATE_CHASE)
+		{
+			//通常状態にする
+			m_enemyState = ENEMY_STATE_NONE;
+		}
+		return;
+	}
+
+	// プレイヤー発見
+	m_bSearchResult = true;
+	//追尾状態にする
+	m_enemyState = ENEMY_STATE_CHASE;
 }
 
 // プレイヤーへの追跡処理
 void AEnemyCharacterBase::ChasePlayer(float DeltaTime, FVector Direction)
 {
-	// 子クラスで追跡処理を実装する
+	// 探索失敗
+	if (!m_pPlayerChara) { return; }
+
+	// 接触後の停止処理
+	if (m_bChaseStop) {
+		//一定時間止まる
+		m_chaseStopTimeCnt += DeltaTime;
+		if (m_chaseStopTimeCnt >= m_chaseStopTime)
+		{
+			//チェイス停止フラグをおろす
+			m_bChaseStop = false;
+			//オーバーラップフラグをおろす
+			m_bOverlapped = false;
+			//追尾停止時間カウントリセットする
+			m_chaseStopTimeCnt = 0.0f;
+			//通常状態にする
+			m_enemyState = ENEMY_STATE_NONE;
+		}
+		return;
+	}
+
+	// 近づきすぎたら停止
+	float Distance = Direction.Size();
+	if (Distance < m_chaseStopDistance) { return; }
+	Direction.Normalize();
+
+	// プレイヤーの方向を向く
+	FRotator TargetRotation = Direction.Rotation();
+	//Z軸方向は0に修正
+	TargetRotation.Pitch = 0.0f;
+
+	FRotator NewRotation = FMath::RInterpTo(GetActorRotation(), TargetRotation, DeltaTime, m_chaseRotSpeed);
+
+	SetActorRotation(FRotator(NewRotation.Pitch, NewRotation.Yaw, 0.0));
+
+	UpdateMoving(DeltaTime, Direction);
+}
+
+//移動更新処理
+void AEnemyCharacterBase::UpdateMoving(float DeltaTime, FVector Direction)
+{
+	// 子クラスで処理を実装する
 }
 
 // プレイヤーへの攻撃処理
 void AEnemyCharacterBase::AttackPlayer(float DeltaTime, FVector Direction)
+{
+	// 子クラスで攻撃処理を実装する
+}
+
+//プレイヤーへの特殊攻撃処理
+void AEnemyCharacterBase::UniqueAttackPlayer(float DeltaTime, FVector Direction)
 {
 	// 子クラスで攻撃処理を実装する
 }

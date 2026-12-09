@@ -40,20 +40,23 @@ public:
     // 毎フレームの更新処理
     void Tick(float DeltaTime);
 
-    // 探索処理
-    void SearchPlayer(float DeltaTime, FVector Direction) override;
-
-    // 追尾処理
-    void ChasePlayer(float DeltaTime, FVector Direction) override;
+    //移動更新処理
+    virtual void UpdateMoving(float DeltaTime, FVector Direction) override;
 
     // 攻撃処理
     void AttackPlayer(float DeltaTime, FVector Direction) override;
 
-    // ジャンプ処理
+    //特殊攻撃処理
+    void UniqueAttackPlayer(float DeltaTime, FVector Direction) override;
+
+    //ジャンプ処理
     void JumpEnemy(float DeltaTime, FVector Direction);
 
-    // 攻撃ジャンプ処理
+    //攻撃ジャンプ処理
     void JumpAttackEnemy(float DeltaTime, FVector Direction);
+
+    //とびかかりジャンプ処理
+    void JumpPounceEnemy(float DeltaTime, FVector Direction);
 
 protected:
     // ジャンプの前方向速度

@@ -168,8 +168,14 @@ protected:
     // プレイヤーへの追跡処理
     virtual void ChasePlayer(float DeltaTime, FVector Direction);
 
+    //移動更新処理
+    virtual void UpdateMoving(float DeltaTime, FVector Direction);
+
     // プレイヤーへの攻撃処理
     virtual void AttackPlayer(float DeltaTime, FVector Direction);
+
+    //プレイヤーへの特殊攻撃処理
+    virtual void UniqueAttackPlayer(float DeltaTime, FVector Direction);
 
     //ダメージを与える処理
     virtual void ApplyDamage();
