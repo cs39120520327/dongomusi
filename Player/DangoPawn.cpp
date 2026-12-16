@@ -14,6 +14,7 @@
 #include "Components/SphereComponent.h"	//球体のコリジョンを利用するためのヘッダ
 #include "EnhancedInputComponent.h"		//アクション（IA）とC++の関数を結びつけるためのヘッダ（BindAction）
 #include "EnhancedInputSubSystems.h"	//入力ルール（IMC）をプレイヤーに適用・管理するためのヘッダ（AddMappingContext）
+#include "DestructibleBase.h"			//破壊オブジェクトの関数を得るため
 #include "PhysicalMaterials/PhysicalMaterial.h"	//摩擦力を動的に変更するためのヘッダ
 
 //コンストラクタ
@@ -35,7 +36,7 @@ ADangoPawn::ADangoPawn()
 	, m_RotateTorque(50.f)
 	, m_VelocityMax(8000.0f)
 	, m_Velocity(0.0f)
-	, m_Acceleration(1200.0f)
+	, m_Acceleration(1000.0f)
 	, m_BaseAcceleration(m_Acceleration)
 	, m_DangoAttack(1.f)
 	, m_DangoScaleEXP(0.f)
@@ -459,6 +460,22 @@ float ADangoPawn::GetPlayerTotalPower()
 	return TotalPower;
 }
 
+//プレイヤーが今向いている方向を得る
+FVector ADangoPawn::GetPlayerTargetVector()
+{
+	FVector PlayerTargetVector(FVector::ZeroVector);
+
+	if (m_pCamera)
+	{
+		//カメラの向いてる方向を得る
+		PlayerTargetVector = m_pCamera->GetForwardVector();
+		//Z成分をなくす
+		PlayerTargetVector.Z = 0.0f;
+	}
+
+	return PlayerTargetVector;
+}
+
 //プレイヤーの速度を入手
 float ADangoPawn::GetPlayerVelocity()
 {
@@ -474,7 +491,10 @@ float ADangoPawn::GetPlayerScale() const
 //カメラの更新処理
 void ADangoPawn::UpdateCamera(float _deltaTime)
 {
-	//視点移動しているなら
+	//カメラがある確認
+	if (!m_pCamera) { return; }
+	
+	//視点移動しているなら、入力をカメラに反映
 	if (!m_cameraRotateInput.IsNearlyZero())
 	{
 
@@ -482,6 +502,21 @@ void ADangoPawn::UpdateCamera(float _deltaTime)
 		AddControllerYawInput(m_cameraRotateInput.X);
 
 	}
+
+	//ドリフトが解除されていて、ドリフトのチャージ時間が0秒より大きいなら、
+	if (!m_bIsDrift && m_DriftCount >= 0.f)
+	{
+		//チャージ時間の比率に応じてFOVを変更
+		float FOV = 90.f + (3.f * (m_DriftCount / m_DriftCountMax));
+		m_pCamera->FieldOfView = FOV;
+
+		//FOVが90にある程度近づいたら90に固定
+		if (m_pCamera->FieldOfView < 90.1f)
+		{
+			m_pCamera->FieldOfView = 90.f;
+		}
+	}
+
 }
 
 //スプリングアームの更新処理
@@ -551,8 +586,19 @@ void ADangoPawn::UpdateMove(float _deltaTime)
 	//方向ベクトルを正規化
 	MoveDirection.Normalize();
 
-	//速度を計算
-	FVector Velocity = MoveDirection * m_Acceleration;
+	//ドリフトによる加速度倍率
+	float DriftMultiply = 1.f;
+	
+	//ドリフト解除状態で、チャージがされていたら、
+	if (!m_bIsDrift && m_DriftCount > 0.f)
+	{
+		//カウント時間の比率で加速度倍率を変更
+		DriftMultiply = 1.0f + 3.f * (m_DriftCount / m_DriftCountMax);
+
+	}
+
+	//速度を計算(チャージ時間の比率に応じて加速度を増加)
+	FVector Velocity = MoveDirection * (m_Acceleration * DriftMultiply);
 
 	//加速度を反映
 	m_pSphereCollision->AddForce(Velocity, NAME_None, true);
@@ -702,7 +748,7 @@ void ADangoPawn::UpdateScale(float _deltaTime)
 			m_TargetScale = FVector::ZeroVector;
 
 			//そのタイミングで加速度も変更
-			m_Acceleration = m_BaseAcceleration * (1.0 + (0.2f * (m_DangoScaleStep - 1.0f)));
+			m_Acceleration = m_BaseAcceleration * (1.0 + (0.4f * (m_DangoScaleStep - 1.0f)));
 
 			//入力の表示
 			GEngine->AddOnScreenDebugMessage(
@@ -724,24 +770,43 @@ void ADangoPawn::UpdateScale(float _deltaTime)
 void ADangoPawn::UpdateDrift(float _deltaTime)
 {
 	//ドリフト状態か確認
-	if (!m_bIsDrift) { return; }
+	if (m_bIsDrift) 
+	{ 
+		//ドリフト時間を増加
+		m_DriftCount += _deltaTime;
 
-	////入力の表示
-	//GEngine->AddOnScreenDebugMessage(
-	//	-1,
-	//	5.0f,
-	//	FColor::Red,
-	//	FString::Printf(TEXT("Drifting"))
-	//);
+		//Chargeの表示を更新する
+		if (m_pStatusWidget)
+		{
+			m_pStatusWidget->UpdateCharge(m_DriftCount, m_DriftCountMax);
+		}
 
-	//ドリフト時間を増加
-	m_DriftCount += _deltaTime;
-
-	//Chargeの表示を更新する
-	if (m_pStatusWidget)
-	{
-		m_pStatusWidget->UpdateCharge(m_DriftCount, m_DriftCountMax);
 	}
+	//ドリフト状態でない
+	else
+	{
+		//チャージ時間が0より大きいなら
+		if (m_DriftCount > 0.f)
+		{
+			//ドリフト時間を減らす
+			m_DriftCount -= _deltaTime * 2.0f;
+
+			//ある程度小さくなったら0に固定
+			if (m_DriftCount < 0.01f)
+			{
+				m_DriftCount = 0.f;
+			}
+
+			//Chargeの表示を更新する
+			if (m_pStatusWidget)
+			{
+				m_pStatusWidget->UpdateCharge(m_DriftCount, m_DriftCountMax);
+			}
+
+		}
+	}
+
+	
 
 }
 
@@ -758,14 +823,22 @@ void ADangoPawn::SetLinearDamping(float _linearDamping)
 //衝突したときのコールバック関数
 void ADangoPawn::OnHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
+	//破壊オブジェクトかどうか確認
+	ADestructibleBase* DestObj = Cast<ADestructibleBase>(OtherActor);
+
+	if (!DestObj)
+	{
+		return;
+	}
+	
 	//ぶつかった相手のタグを確認
-	if (!OtherActor->ActorHasTag("canrebound"))
+	if (!DestObj->ActorHasTag("canrebound"))
 	{
 		return;
 	}
 
 	//相手側のcanreboundタグを削除
-	OtherActor->Tags.Remove("canrebound");
+	DestObj->Tags.Remove("canrebound");
 
 	//速度を得る
 	/*
@@ -790,11 +863,14 @@ void ADangoPawn::OnHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UP
 
 	//速度に応じて、ぶつかった時の反動の強さを変える
 
-	//反動を与える
-	m_pSphereCollision->AddImpulse(Normal * ImpactStrength, NAME_None, false);
+	//壊せる大きさなら衝撃を加える
+	float ScaleDifference = m_DangoScaleStep - DestObj->GetRequiredScale();
 
-
-
+	//スケール差が0で壊せる状態、かつ、スケール差が2以下なら、跳ね返りを行う
+	if (ScaleDifference >= 0 && 2 >= ScaleDifference)
+	{
+		m_pSphereCollision->AddImpulse(Normal * ImpactStrength, NAME_None, false);
+	}
 }
 
 //アイテムコリジョンが衝突したときのコールバック関数
@@ -940,11 +1016,14 @@ void ADangoPawn::Drift(const FInputActionInstance& Instance)
 	case ETriggerEvent::Completed:
 	case ETriggerEvent::Canceled:
 
+		//ドリフト状態になってるかどうか確認
+		if (!m_bIsDrift) { return; }
+
 		m_bIsDrift = false;
 		////慣性を戻す
 		//SetLinearDamping(1.0f);
 		//加速度を元に戻す
-		m_Acceleration *= 2.0f;
+		m_Acceleration = m_BaseAcceleration * (1.0 + (0.4f * (m_DangoScaleStep - 1.0f)));
 
 		m_pSphereCollision->SetPhysMaterialOverride(m_pNormalMaterial);
 
@@ -968,16 +1047,19 @@ void ADangoPawn::Drift(const FInputActionInstance& Instance)
 			//	FString::Printf(TEXT("DriftOFF:%s"), *ForwardVector.ToString())
 			//);
 
-			//衝撃を与えて加速
-			m_pSphereCollision->AddImpulse(ForwardVector * 1500.0f * m_DriftCount * (1 + 0.1 * m_DangoScaleStep), NAME_None, true);
+			////衝撃を与えて加速
+			m_pSphereCollision->AddImpulse(ForwardVector * 1000.0f * m_DriftCount * (1 + 0.1 * m_DangoScaleStep), NAME_None, true);
 
+		}
+		//規定秒以下なら、即リセット
+		else
+		{
+			//ドリフト時間をリセット
+			m_DriftCount = 0.f;
 		}
 
 		//アームの長さを戻す
 		m_TargetArmLength = m_ArmLength;
-
-		//ドリフト時間をリセット
-		m_DriftCount = 0.f;
 
 		//Chargeの表示を更新する
 		if (m_pStatusWidget)

@@ -64,6 +64,9 @@ public:
 	//与えるダメージを計算
 	float GetPlayerTotalPower();
 
+	//プレイヤーが今向いている方向を得る
+	FVector GetPlayerTargetVector();
+
 	//プレイヤーの速度を得る
 	UFUNCTION(BlueprintCallable)
 	float GetPlayerVelocity();
