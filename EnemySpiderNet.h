@@ -34,8 +34,8 @@ protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
-    ////毎フレームの更新処理
-    //virtual void Tick(float DeltaTime) override;
+    //毎フレームの更新処理
+    virtual void Tick(float DeltaTime) override;
 
 protected:
 
@@ -71,7 +71,15 @@ protected:
         int32 OtherBodyIndex
     );
 
+    // 巣の滞在時間
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Net")
+    float NetLifeTime = 15.0f;
+
+    // 滞在時間のカウント
+    float NetLifeTimeCnt = 0.0f;
+
 private:
     // この巣に入っているプレイヤー
     TSet<TWeakObjectPtr<ADangoPawn>> SlowedPlayers;
+
 };

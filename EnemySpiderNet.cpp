@@ -4,7 +4,7 @@
 // 作成者            ：25CU0315 﨑邊陽太
 // 更新内容          ：2026/12/11 作成
 //                   ：2026/12/18 プレイヤーが範囲内に入ると鈍足を付与、範囲外に出ると元に戻る
-//                   ：2026/12/18 破壊不可
+//                   ：2026/12/18 破壊不可　一定時間で消滅
 //                   ：
 //----------------------------------------------------------
 
@@ -19,7 +19,7 @@
 //コンストラクタ
 AEnemySpiderNet::AEnemySpiderNet()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
 
     // 蜘蛛の巣のメッシュを生成
     NetMesh = CreateDefaultSubobject<UStaticMeshComponent>(
@@ -101,6 +101,7 @@ void AEnemySpiderNet::BeginPlay()
         Player->AddSlowArea();
     }
 }
+
 //ゲーム終了時、もしくは消滅時に呼ばれる
 void AEnemySpiderNet::EndPlay(
     const EEndPlayReason::Type EndPlayReason)
@@ -118,12 +119,23 @@ void AEnemySpiderNet::EndPlay(
     Super::EndPlay(EndPlayReason);
 }
 
-////毎フレームの更新処理
-//void AEnemySpiderNet::Tick(float DeltaTime)
-//{
-//	Super::Tick(DeltaTime);
-//
-//}
+//毎フレームの更新処理
+void AEnemySpiderNet::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+    // 滞在時間を加算
+    NetLifeTimeCnt += DeltaTime;
+
+    // 一定時間経過したら消滅
+    if (NetLifeTimeCnt >= NetLifeTime)
+    {
+        Destroy();
+        return;
+    }
+
+
+}
 
 // プレイヤーが範囲に入ったとき
 void AEnemySpiderNet::OnSlowAreaBeginOverlap(
